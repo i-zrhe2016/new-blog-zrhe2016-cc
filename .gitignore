@@ -1,3 +1,6 @@
+# Local MCP credentials
+mcp-connection.json
+
 # Personal content and database backups
 /content/
 /backups/

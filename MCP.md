@@ -1,6 +1,31 @@
-# 通过 Tailscale 使用 MCP 管理博客
+# 通过 MCP 管理博客
 
-MCP 服务作为 Django 管理命令运行，使用标准输入输出，不监听 HTTP 端口。客户端通过 `tailscale ssh` 在部署主机启动它；访问权限由 Tailscale SSH 策略、目标系统账号及 Docker 权限控制。不要把此命令包装为公网 HTTP 服务。可以按需限制 Tailscale SSH 策略中的来源设备和目标账号。
+博客支持两种 MCP 连接方式：公网 HTTPS Streamable HTTP（Bearer token 鉴权）和仅 tailnet 可达的 stdio/SSH。两种方式提供相同的文章管理工具；不要把无鉴权的 MCP 服务暴露到公网。
+
+## 公网 MCP（需要访问令牌）
+
+公网端点为 `https://blog.zrhe2016.cc/mcp/`，使用无状态 Streamable HTTP（JSON 响应，不提供 SSE）。每次请求都必须带 `Authorization: Bearer <token>`；没有有效 token 的请求会返回 401。token 拥有文章读取（含草稿）、创建、修改、发布和隐藏权限，应像密码一样保管，不要放进公开仓库、网页或客户端日志。服务端通过部署环境变量 `BLOG_MCP_TOKEN` 配置 token；留空时端点关闭并返回 404。轮换时更新服务端环境变量并重建容器，随后更新客户端配置。
+
+MCP 客户端连接配置示例（将 `<token>` 替换为部署时生成的个人令牌；不同客户端字段名称可能略有不同）：
+
+```json
+{
+  "mcpServers": {
+    "bearblog": {
+      "url": "https://blog.zrhe2016.cc/mcp/",
+      "headers": {
+        "Authorization": "Bearer <token>"
+      }
+    }
+  }
+}
+```
+
+有些 MCP 客户端不支持自定义 HTTP headers，可继续用下方 Tailscale SSH/stdio 方式。公网 MCP 仅接受直接客户端请求，拒绝带 `Origin` 的浏览器请求，不支持通过 URL 查询参数传 token。目前只有一个共享服务 token；轮换时需同步更新所有获授权的客户端。不要把 token 发给只需要阅读已发布文章的人。
+
+## Tailscale SSH（stdio）
+
+stdio 服务作为 Django 管理命令运行，不监听 HTTP 端口。客户端通过 `tailscale ssh` 在部署主机启动它；权限由 Tailscale SSH 策略、目标系统账号及 Docker 权限控制。
 
 ## 部署准备
 

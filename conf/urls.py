@@ -3,10 +3,15 @@ from django.urls import path, include, re_path
 from django.conf import settings
 from django.views.generic import RedirectView
 
+from blogs import mcp_http
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('allauth.urls')),
+    # Token-authenticated MCP publishing API; keep before the blog slug routes.
+    path('mcp', mcp_http.mcp_endpoint, name='mcp'),
+    path('mcp/', mcp_http.mcp_endpoint, name='mcp_slash'),
     path('', include('blogs.urls')),
 ]
 
